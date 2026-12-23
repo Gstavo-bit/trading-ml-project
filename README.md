@@ -1,45 +1,43 @@
-# Machine Learning aplicado a séries financeiras
+# Previsão de risco da PETR3 com Machine Learning
 
-É possível prever se o Bitcoin vai fechar em alta amanhã usando indicadores técnicos? Este projeto testa essa pergunta **fora da amostra** e compara os modelos com regras simples.
-
-## Método
-
-- **Dados:** candles diários BTC/USDT da API pública da Binance (2018 a nov/2026), baixados pelo próprio script
-- **Atributos:** retornos, MACD, distância da EMA 200, ATR, RSI e volume relativo, só com informação disponível no fechamento do dia
-- **Modelos:** regressão logística e Random Forest (scikit-learn)
-- **Validação:** walk-forward (`TimeSeriesSplit`): treina no passado e testa no período seguinte
-- **Backtest:** comprado ou fora, com taxa de 0,1% por troca
+Quanto a ação da Petrobras (PETR3) vai oscilar nos próximos 5 pregões? Essa resposta serve para definir tamanho de posição e distância de stop.
 
 ## Resultado
 
+Testado **fora da amostra** em quase 15 anos, o modelo linear erra cerca de **15% menos** que a média histórica e **23% menos** que repetir a última semana.
+
 ```
-Teste fora da amostra: 2019-10-02 a 2026-11-29 (2616 dias)
-Chute na classe mais comum: acurácia 0.504
-Regressão logística: acurácia 0.514 | AUC 0.539
-Random Forest: acurácia 0.523 | AUC 0.536
+PETR3, teste fora da amostra: 2012-01-06 a 2026-11-23 (3680 pregões)
 
-Estratégia               Retorno  Sharpe  Pior queda
-Comprar e segurar           612%    0.76        -77%
-Regra MACD + EMA200         317%    0.82        -35%
-Regressão logística         323%    0.65        -74%
-Random Forest               167%    0.53        -78%
+Previsão                       R²  Erro médio
+Média histórica             -0.07       0.463
+Repetir a última semana     -0.31       0.514
+Regressão linear             0.23       0.394
+Random Forest                0.17       0.409
 ```
 
-![Crescimento por estratégia](resultado.png)
+![Previsto x realizado](resultado.png)
 
-**Leitura honesta:** os modelos acertam só um pouco mais que o chute (cerca de 51% a 52% contra 50%) e não superam comprar e segurar em retorno total. A regra simples MACD + EMA200 teve a menor queda e o melhor Sharpe. Com estes atributos, não há evidência de uma vantagem que valha operar.
+O R² de 0,23 significa que o modelo explica parte da variação do risco, não toda. Ele prevê **quanto** o preço deve oscilar, não **para que lado**.
+
+## Método
+
+- **Dados:** PETR3 diária, ajustada por proventos (Yahoo Finance, 2010 a nov/2026), baixada pelo próprio script
+- **Atributos:** volatilidade e amplitude de 1, 5 e 22 dias, queda recente e volume relativo
+- **Modelos:** regressão linear (no estilo HAR) e Random Forest, comparados com duas referências simples
+- **Validação:** walk-forward com intervalo de 5 dias entre treino e teste, para não vazar o futuro
 
 ## Como rodar
 
 ```bash
 pip install -r requirements.txt
-python test_ml.py   # confere que não há vazamento do futuro e que a taxa é cobrada
+python test_ml.py   # confere que não há vazamento de dados futuros
 python ml.py
 ```
 
-## Limitações e próximos passos
+## Limitações
 
-Um único ativo, sem ajuste de hiperparâmetros, sem slippage. Próximos passos: testar outros ativos e horizontes.
+Um único ativo, sem ajuste de hiperparâmetros. Notícias e eventos inesperados não entram no modelo.
 
 *Projeto de estudo. Não é recomendação de investimento.*
 
